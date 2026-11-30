@@ -44,3 +44,4 @@ PY
     kill -0 "$unpack_pid"
 fi
 node tests/browser.mjs | tee tests/results/browser.log
+node tests/packing.mjs | tee tests/results/packing.log

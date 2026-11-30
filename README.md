@@ -1,6 +1,6 @@
 # Unpack
 
-A free, public archive viewer. Pick or drop an archive, browse its folders, preview files, and download just what you need. No account, database, analytics, CDN, or archive upload. Flask serves the application; a local browser worker handles archives.
+A free, public archive viewer and packer. Open an archive to browse, preview and download files, or choose files and folders to create a ZIP or GZIP entirely in your browser. No account, database, analytics, CDN, or archive upload. Flask serves the application; a local browser worker handles archives.
 
 ## Run locally
 
@@ -33,6 +33,18 @@ No frontend build or Node dependency is needed to run the app. HTTPS or localhos
 - Light/dark themes, 44px controls, mobile layouts, safe-area support, status overlays, errors, and visible focus indicators.
 - Offline app shell, install instructions, OS file handlers via `launchQueue`, and Android multipart share-target handling where supported.
 
+## Create an archive
+
+Choose **Create archive**, then **Add files** (multiple files) or **Add folder**. Folder selection includes the selected folder name and all of its files with relative subfolder paths. Add more batches, review paths and sizes, remove individual files, or clear the queue. File drops add all dropped files in this view; use **Add folder** for folders. Switching back to **Open archive** preserves both the queue and current viewer until the tab closes or reloads.
+
+Choose a download name and format, then **Create and download**. A progress overlay keeps the page responsive while locally vendored fflate compresses file slices in a worker. The result offers **Download again** and **View archive** for checking the output without uploading it.
+
+- **ZIP** is the default for multiple files and folders, with DEFLATE compression and UTF-8 paths. Files retain their exact bytes, including empty files. It is an ordinary ZIP, not ZIP64, and does not encrypt files.
+- **GZIP** compresses exactly one file, without folder paths. ASCII source basenames are included in the gzip header; for Unicode source names, the header name is omitted for compatibility and viewers use the download basename instead. Choose ZIP to retain Unicode names exactly.
+- The complete queue is checked before reading bytes: a maximum of 60,000 files, 1.5 GB total input and 1.5 GB output, safe relative paths, and no duplicate, case-insensitive, or file/folder path collisions. An invalid addition leaves the existing queue intact. Sanitized names appear in the queue; resolve collisions by removing or renaming source files.
+- Folder selection depends on the browser’s directory input support; file selection remains available everywhere. Empty directories, symlinks, filesystem permissions and original timestamps are not retained. Archives are built in memory, so practical limits are much lower on phones; there is no cancellation, split output or streaming download to disk. This flow creates ZIP and single-file GZIP; it does not create TAR/TGZ or password-protected archives.
+- The queue and result stay in this tab’s memory. Reloading clears them. After an initial successful visit, packing and viewing work offline with no network requests for file contents.
+
 ## Files
 
 ```text
@@ -62,6 +74,7 @@ deploy/
 tests/
   make_fixtures.py
   browser.mjs
+  packing.mjs            ZIP/GZIP creation, paths, privacy, offline and mobile checks
   package.json
   package-lock.json
   requirements.txt
@@ -118,7 +131,7 @@ For a public deployment, confirm the manifest and `/sw.js` load over HTTPS, inst
 
 7z, RAR, bzip2 and xz are detected and explained, but not decompressed. Password-protected ZIPs, split ZIPs, ZIP64, self-extracting ZIP executables, sparse TAR, multi-member gzip, and ZIP compression other than store/DEFLATE are unsupported. Zip-based documents are browsed as archives; there is no Office or EPUB document renderer. Archive permissions and timestamps are not preserved in new ZIPs.
 
-Archives are kept in memory, including the current nested stack. Large archives and long filenames can exhaust a device well below the 1.5 GB limit. There is no streaming-to-disk ZIP export or cancellation control. Browser media codecs and native PDF viewers vary; download is always available when a preview cannot decode. Directory export cannot bypass OS filename rules, case-insensitive name conflicts, disk quotas, or permission prompts. Only the first file in a multi-file drop, share, or OS launch is opened.
+Archives are kept in memory, including the current nested stack. Large archives and long filenames can exhaust a device well below the 1.5 GB limit. There is no streaming-to-disk ZIP export or cancellation control. Browser media codecs and native PDF viewers vary; download is always available when a preview cannot decode. Directory export cannot bypass OS filename rules, case-insensitive name conflicts, disk quotas, or permission prompts. In the viewer, only the first file in a multi-file drop, share, or OS launch is opened. In the packing view, all dropped files are added to the queue.
 
 Offline use requires a successful initial app-shell cache. A new service worker waits until existing tabs close; this avoids replacing the active service worker during archive work. Cached shell files use stale-while-revalidate, so close/reopen after updates. Native install/share/file-association behavior needs a real-device check; headless tests validate the API plumbing and local share interception, not an Android or iOS system sheet.
 
@@ -140,7 +153,7 @@ npx --prefix tests playwright install --with-deps chromium
 bash scripts/test.sh
 ```
 
-The runner creates actual ZIP, TAR, TGZ, GZ, nested and encrypted archives, plus malformed, oversized, checksum, path-traversal, Unicode pax/GNU and rendering-cap fixtures. Browser tests use Playwright against Gunicorn, reopen generated downloads with Python's `zipfile` CRC verification, exercise previews/navigation/selection, check manifest/service worker/local multipart sharing and offline use, and check no horizontal overflow at **360px in both themes**. Directory-write handles and launchQueue input are stubbed; real browser DOM, archive parsing, writes to those handles and all downloads are exercised. Results and screenshots are written under `tests/results/`.
+The runner creates actual ZIP, TAR, TGZ, GZ, nested and encrypted archives, plus malformed, oversized, checksum, path-traversal, Unicode pax/GNU and rendering-cap fixtures. Browser tests use Playwright against Gunicorn, reopen generated downloads with Python's `zipfile` CRC verification, exercise previews/navigation/selection, check manifest/service worker/local multipart sharing and offline use, and check no horizontal overflow at **360px in both themes**. The packing suite checks real files/folders, byte-exact ZIP/GZIP downloads, sanitized paths and collision refusal, selection editing, switching tools, offline creation and phone layouts. Directory-write handles and launchQueue input are stubbed; real browser DOM, archive parsing, writes to those handles and all downloads are exercised. Results and screenshots are written under `tests/results/`.
 
 Set `UNPACK_URL` to use an already-running server. Optional constrained-environment overrides: `PLAYWRIGHT_MODULE`, `CHROMIUM_PATH`, and `CHROMIUM_NO_SANDBOX=1` (only for an isolated test container). Fonts and system libraries must be installed for useful screenshots.
 

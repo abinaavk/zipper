@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f8f9fc" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111218" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Open an archive. Find your files. Keep it private. Unpack works entirely in your browser, even offline.">
+  <meta name="description" content="Open or create an archive. Find your files. Keep it private. Unpack works entirely in your browser, even offline.">
   <meta name="color-scheme" content="light dark">
   <title>Unpack — a little less zipped</title>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -21,6 +21,7 @@
     <div class="head-right"><span class="local-status"><i></i> All local. All yours.</span><button id="install" class="quiet">Install app <span aria-hidden="true">↗</span></button></div>
   </header>
   <main id="main">
+    <nav class="mode-switch" aria-label="Archive tools"><button id="mode-open" aria-pressed="true">Open archive</button><button id="mode-pack" aria-pressed="false">Create archive</button></nav>
     <section id="landing" aria-labelledby="hero-title">
       <div class="eyebrow"><span class="small-line"></span> YOUR FILES, UNZIPPED.</div>
       <h1 id="hero-title">Good things<br>come <span>unpacked.</span></h1>
@@ -39,6 +40,25 @@
         <article><span class="fact-icon" aria-hidden="true">↓</span><h2>Take what you need</h2><p>One file, a folder, or everything. <br>You’re in control.</p></article>
       </div>
     </section>
+    <section id="packing" hidden aria-labelledby="pack-title">
+      <div class="eyebrow">YOUR FILES, TOGETHER.</div>
+      <h1 id="pack-title" tabindex="-1">A little more packed.</h1>
+      <p class="pack-copy">Choose files or a folder. Make an archive right here.<br>Nothing leaves your device, even when you’re offline.</p>
+      <div class="pack-add"><button id="pack-add" class="primary">Add files +</button><button id="pack-folder" class="quiet">Add folder +</button><span>or drop files here</span></div>
+      <input id="pack-picker" type="file" multiple hidden aria-label="Choose files to pack">
+      <input id="pack-dir" type="file" webkitdirectory multiple hidden aria-label="Choose a folder to pack">
+      <p id="pack-folder-note" class="pack-note">Folder selection keeps its top-level folder and subfolders. Empty folders aren’t included.</p>
+      <div class="file-panel pack-panel"><div class="pack-list-head"><strong id="pack-summary" role="status" aria-live="polite">No files yet</strong><button id="pack-clear" class="quiet" disabled>Clear all</button></div><ul id="pack-rows" aria-label="Files to pack"></ul><p id="pack-empty" class="empty">Add a few files to get started.</p><p id="pack-limit" class="list-note" hidden>Showing the first 3,000 files. All queued files will be packed.</p></div>
+      <form id="pack-form" class="pack-form">
+        <label>Archive name<input id="pack-name" type="text" value="archive" maxlength="160" required autocomplete="off" aria-describedby="pack-name-note"></label>
+        <label>Format<select id="pack-format" aria-describedby="pack-format-note"><option value="zip">ZIP — files and folders</option><option value="gz">GZIP — one file</option></select></label>
+        <p id="pack-name-note" class="pack-note">The extension is added automatically. Paths and names are made safe for downloading.</p>
+        <p id="pack-format-note" class="pack-note">ZIP keeps folder paths. GZIP compresses one file and keeps its name inside.</p>
+        <button id="pack-create" class="primary" type="submit" disabled>Create and download .zip ↓</button>
+      </form>
+      <div id="pack-result" class="pack-result" hidden><p id="pack-done" role="status" aria-live="polite"></p><div><button id="pack-again" class="quiet">Download again ↓</button><button id="pack-view" class="quiet">View archive ↗</button></div></div>
+      <p class="pack-note pack-limits">Up to 1.5 GB of files, subject to device memory. No passwords or split archives. Your queue stays only in this tab.</p>
+    </section>
     <section id="archive" hidden aria-label="Archive contents">
       <div class="archive-top"><div class="archive-heading"><button id="back" class="icon-btn" aria-label="Back to parent archive" hidden>←</button><div class="archive-mark" aria-hidden="true">▤</div><div class="archive-name"><span class="eyebrow">INSIDE YOUR ARCHIVE</span><h1 id="archive-title"></h1><p id="archive-meta"></p></div></div><button id="new" class="quiet">Open another <span aria-hidden="true">+</span></button></div>
       <div class="toolbar"><label class="search-wrap"><span class="search-icon" aria-hidden="true"></span><input id="search" type="search" placeholder="Find a file…" aria-label="Search files" autocomplete="off"><kbd>/</kbd></label><div class="download-actions"><button id="save" class="quiet" hidden>Save to folder</button><button id="download" class="primary">Download all <span aria-hidden="true">↓</span></button></div></div>
@@ -50,7 +70,7 @@
   <dialog id="preview" aria-labelledby="preview-title"><div class="preview-shell"><header class="preview-head"><div class="preview-name"><h2 id="preview-title"></h2><p id="preview-path"></p></div><button id="preview-download" class="icon-btn" aria-label="Download this file">↓</button><button id="close-preview" class="icon-btn" aria-label="Close preview">✕</button></header><div id="preview-body"></div><footer class="preview-foot"><button id="prev" class="quiet" aria-label="Previous file">← <span>Previous</span></button><span id="preview-count"></span><button id="nested" class="primary" hidden>Open archive ↗</button><button id="next" class="quiet" aria-label="Next file"><span>Next</span> →</button></footer></div></dialog>
   <div id="busy" hidden role="status" aria-live="polite"><div class="busy-card"><span class="spinner"></span><strong id="busy-label">Opening your archive…</strong><span>Keeping everything on your device.</span></div></div>
   <div id="toasts" role="status" aria-live="polite"></div>
-  <div id="drag" hidden><div><span aria-hidden="true">↓</span><strong>Drop it. Unpack it.</strong><p>Your archive stays on this device.</p></div></div>
+  <div id="drag" hidden><div><span aria-hidden="true">↓</span><strong id="drag-title">Drop it. Unpack it.</strong><p>Your archive stays on this device.</p></div></div>
   <noscript>Unpack needs JavaScript to read archives privately in your browser. Enable it to get started.</noscript>
 </body>
 </html>

@@ -24,7 +24,7 @@ try {
   await p.goto(base); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => !!navigator.serviceWorker.controller);
   const manifest = await (await context.request.get(base+'/manifest.webmanifest')).json();
   ok(manifest.icons.length === 4 && manifest.file_handlers.length === 1 && manifest.share_target.method === 'POST','manifest has icons, OS file handlers and POST sharing');
-  ok(await p.evaluate(async () => { const c = await caches.open('unpack-v1'); return (await c.keys()).length === 9; }),'service worker registers and precaches the complete shell');
+  ok(await p.evaluate(async () => { const c = await caches.open('unpack-v2'); return (await c.keys()).length === 9; }),'service worker registers and precaches the complete shell');
   await p.screenshot({path:out+'/landing-desktop.png',fullPage:true});
   for (const [name,count] of [['sample.zip',9],['renamed.docx',9],['sample.tar',10],['gnu.tar',10],['pax.tar',10],['sample.tgz',10],['single.gz',1],['named.gz',1]]) {
     await open(name); ok((await p.locator('#archive-meta').textContent()).startsWith(count+' files'),'lists '+name+' by magic bytes');
@@ -51,6 +51,7 @@ try {
   const folder = zipInfo(await download(row('docs').locator('.icon-btn'),'docs.zip'));
   ok(folder['readme.txt'] > 0 && !Object.keys(folder).some(n => n.startsWith('docs/')),'folder download uses relative paths');
   await p.locator('#search').fill('readme');
+  await p.waitForFunction(() => document.querySelectorAll('.row').length === 1 && document.querySelector('.row-sub')?.textContent === 'docs');
   ok(await p.locator('.row').count() === 1 && await p.locator('.row-sub').textContent() === 'docs','search uses a flat list with parent paths');
   await p.locator('#search').fill('');
   await preview('images/photo.png');

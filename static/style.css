@@ -1060,3 +1060,38 @@ kbd {
 .toolbar {
   top:var(--head-h,85px);
 }
+
+/* Both tools share the app shell; the queue stays local while switching views. */
+.mode-switch { display:flex; justify-content:center; gap:4px; margin:22px auto 0; padding:4px; width:max-content; max-width:calc(100% - 28px); border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.mode-switch button { padding:8px 17px; border-radius:8px; font:inherit; font-size:13px; background:transparent; }
+.mode-switch button[aria-pressed=true] { background:var(--tint); color:var(--accent); font-weight:650; }
+#packing { max-width:850px; margin:auto; padding:40px 28px 45px; }
+#pack-title { font-size:clamp(28px,4vw,42px); letter-spacing:-1.2px; margin:10px 0; }
+.pack-copy { color:var(--muted); font-size:14px; }
+.pack-add { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:24px 0 10px; }
+.pack-add>span,.pack-note { color:var(--muted); font-size:12px; }
+.pack-note { overflow-wrap:anywhere; }
+.pack-panel { margin:20px 0; }
+.pack-list-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; background:var(--hover); border-bottom:1px solid var(--line); }
+#pack-summary { font-size:12px; font-weight:550; }
+#pack-rows { list-style:none; margin:0; padding:0; max-height:380px; overflow:auto; }
+.pack-row { display:grid; grid-template-columns:minmax(0,1fr) auto 44px; align-items:center; gap:12px; padding:6px 12px 6px 16px; border-bottom:1px solid var(--line); }
+.pack-path { font-size:13px; overflow-wrap:anywhere; min-width:0; }
+.pack-form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px 18px; }
+.pack-form label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; min-width:0; }
+.pack-form input,.pack-form select { width:100%; min-width:0; min-height:44px; border:1px solid var(--line); border-radius:9px; padding:9px 12px; background:var(--surface); color:var(--ink); font:inherit; font-size:16px; }
+select:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.pack-form .pack-note,.pack-form>button { grid-column:1 / -1; }
+.pack-form>button { justify-self:end; }
+.pack-result { margin-top:20px; padding:16px; background:var(--tint); border:1px solid var(--line); border-radius:12px; font-size:13px; overflow-wrap:anywhere; }
+.pack-result>div { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.pack-limits { margin-top:22px; }
+@media(max-width:600px) {
+  #packing { padding:28px 14px 35px; }
+  .pack-form { grid-template-columns:minmax(0,1fr); }
+  .pack-form>button { width:100%; }
+  .pack-row { gap:7px; padding-left:12px; }
+  .pack-path { font-size:12px; }
+  .pack-list-head { padding-left:12px; }
+  .pack-copy { font-size:13px; }
+}

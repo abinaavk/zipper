@@ -241,7 +241,53 @@
       zip.end(); const out = new Uint8Array(n); let p = 0;
       for (const a of chunks) { out.set(a,p); p += a.length; } return out;
     }
-    self.onmessage = ({data:m}) => {
+    // Validate the complete queue before reading bytes. Never silently overwrite paths.
+    function packingEntries(es, format) {
+      if (!es.length) fail('Add files before creating an archive.');
+      if (es.length > 60000) fail('This archive has too many entries. Use at most 60,000 files.');
+      if (!['zip','gz'].includes(format)) fail('Choose ZIP or GZIP for this archive.');
+      if (format === 'gz' && es.length !== 1) fail('GZIP packs one file. Choose ZIP for multiple files or folders.');
+      const paths = new Map(), dirs = new Map(); let total = 0;
+      const out = es.map(e => {
+        const path = safe(e.path);
+        if (!path || new TextEncoder().encode(path).length > 65535) fail('An archive path is empty or too long. Rename that file first.');
+        if (!(e.file instanceof Blob)) fail('A file in this archive is unavailable. Choose it again.');
+        total += e.file.size; if (total > MAX) tooBig();
+        const key = path.toLowerCase();
+        if (paths.has(key)) fail('Some archive paths collide after sanitizing. Remove or rename those files first.');
+        paths.set(key,path);
+        const parts = path.split('/'); parts.pop();
+        while (parts.length) {
+          const dir = parts.join('/'), k = dir.toLowerCase();
+          if (dirs.has(k) && dirs.get(k) !== dir) fail('Some archive folder paths differ only by letter case. Rename them first.');
+          dirs.set(k,dir); parts.pop();
+        }
+        return {path,file:e.file};
+      });
+      for (const k of dirs.keys()) if (paths.has(k)) fail('This archive has conflicting file and folder paths. Rename those files first.');
+      return {es:out,total};
+    }
+    // File slices bound input memory; compression runs off the UI thread with local fflate.
+    async function createArchive(es, format, rid) {
+      const queue = packingEntries(es,format), chunks = []; let n = 0, done = 0;
+      const collect = a => { n += a.length; if (n > MAX) tooBig(); chunks.push(a); };
+      const zip = format === 'zip' ? new fflate.Zip((err,a) => { if (err) throw err; collect(a); }) : null;
+      for (const e of queue.es) {
+        // Gzip FNAME is Latin-1. Use the output filename as fallback for Unicode names.
+        const name = e.path.split('/').pop();
+        const f = zip ? new fflate.ZipDeflate(e.path,{level:6}) : new fflate.Gzip({level:6,...(/^[\x20-\x7e]+$/.test(name) ? {filename:name} : {})},collect);
+        if (zip) zip.add(f);
+        if (!e.file.size) f.push(new Uint8Array(0),true);
+        for (let pos = 0; pos < e.file.size; pos += 262144) {
+          const a = new Uint8Array(await e.file.slice(pos,pos+262144).arrayBuffer());
+          f.push(a,pos+a.length >= e.file.size); done += a.length;
+          self.postMessage({rid,progress:queue.total ? Math.floor(done/queue.total*100) : 100});
+        }
+      }
+      if (zip) zip.end();
+      return new Blob(chunks,{type:zip ? 'application/zip' : 'application/gzip'});
+    }
+    self.onmessage = async ({data:m}) => {
       try {
         let out;
         if (m.op === 'open') { const next = parse(new Uint8Array(m.buf),m.name); stack.length = 0; cur = next; out = meta(); }
@@ -253,6 +299,8 @@
         if (m.op === 'back') { if (stack.length) cur = stack.pop(); out = meta(); }
         if (m.op === 'extract') out = extract(m.id);
         if (m.op === 'zip') out = pack(m.ids,m.prefix || '');
+        if (m.op === 'check-create') { packingEntries(m.es,'zip'); out = true; }
+        if (m.op === 'create') out = await createArchive(m.es,m.format,m.rid);
         if (m.op === 'reset') { cur = null; stack.length = 0; out = true; }
         self.postMessage({rid:m.rid,out}, out instanceof Uint8Array ? [out.buffer] : []);
       } catch (err) { self.postMessage({rid:m.rid,error:err.message && /archive|ZIP|TAR|gzip|paths|entries|compression|password|limit/i.test(err.message) ? err.message : BAD}); }
@@ -267,8 +315,8 @@
   const pending = new Map();
   function worker() {
     w = new Worker('/static/app.js');
-    w.onmessage = ({data:m}) => { const p = pending.get(m.rid); if (!p) return; pending.delete(m.rid); if (m.error) p.reject(new Error(m.error)); else p.resolve(m.out); };
-    w.onerror = () => { for (const p of pending.values()) p.reject(new Error('Your browser could not process this archive. Try a smaller one or reopen the app.')); pending.clear(); ctx = null; $('#archive').hidden = true; $('#landing').hidden = false; w.terminate(); worker(); };
+    w.onmessage = ({data:m}) => { if (m.progress !== undefined) { $('#busy-label').textContent = 'Creating your archive… ' + m.progress + '%'; return; } const p = pending.get(m.rid); if (!p) return; pending.delete(m.rid); if (m.error) p.reject(new Error(m.error)); else p.resolve(m.out); };
+    w.onerror = () => { for (const p of pending.values()) p.reject(new Error('Your browser could not process this archive. Try a smaller one or reopen the app.')); pending.clear(); ctx = null; $('#archive').hidden = true; $('#landing').hidden = !$('#packing').hidden; w.terminate(); worker(); };
   }
   worker();
   // Measure the sticky offset so phone safe-area padding is included.
@@ -277,9 +325,9 @@
   function toast(txt, error = false) { const e = el('div','toast' + (error ? ' error' : ''),txt); e.setAttribute('role',error ? 'alert' : 'status'); $('#toasts').append(e); setTimeout(() => e.remove(),6500); }
   async function busy(label, fn) {
     if (locked) return; locked = true;
-    $('#busy-label').textContent = label; $('#busy').hidden = false;
+    $('#busy-label').textContent = label; $('#busy').hidden = false; $('#main').inert = true; $('.site-head').inert = true;
     try { return await fn(); } catch (err) { if (err.name !== 'AbortError') toast(err.message || BAD,true); }
-    finally { $('#busy').hidden = true; locked = false; }
+    finally { $('#busy').hidden = true; $('#main').inert = false; $('.site-head').inert = false; locked = false; }
   }
   async function openFile(file) {
     if (!file) return;
@@ -291,7 +339,7 @@
   }
   function showArchive(next) {
     ctx = next; selected = new Set(); expanded = new Set(); $('#search').value = '';
-    $('#landing').hidden = true; $('#archive').hidden = false; $('#back').hidden = !ctx.depth;
+    $('#packing').hidden = true; $('#drag-title').textContent = 'Drop it. Unpack it.'; $('#mode-open').setAttribute('aria-pressed','true'); $('#mode-pack').setAttribute('aria-pressed','false'); $('#landing').hidden = true; $('#archive').hidden = false; $('#back').hidden = !ctx.depth;
     $('#archive-title').textContent = ctx.name;
     const fs = ctx.es.filter(e => !e.dir);
     $('#archive-meta').textContent = fs.length.toLocaleString() + ' files · ' + fmt(ctx.total) + ' unpacked · ' + fmt(ctx.size) + ' archive · ' + ctx.type;
@@ -388,6 +436,65 @@
       toast(fs.length + ' files saved.');
     });
   }
+  let queue = [], made = null;
+  function packMode(on, focus = true) {
+    if (locked) return;
+    $('#packing').hidden = !on; $('#landing').hidden = on || !!ctx; $('#archive').hidden = on || !ctx;
+    $('#mode-pack').setAttribute('aria-pressed',String(on)); $('#mode-open').setAttribute('aria-pressed',String(!on));
+    $('#drag-title').textContent = on ? 'Drop files. Pack them.' : 'Drop it. Unpack it.';
+    document.title = on ? 'Create an archive — Unpack' : ctx ? ctx.name + ' — Unpack' : 'Unpack — a little less zipped';
+    if (on && focus) $('#pack-title').focus();
+  }
+  function clearMade() { made = null; $('#pack-result').hidden = true; }
+  function renderQueue() {
+    const total = queue.reduce((n,e) => n+e.file.size,0), frag = document.createDocumentFragment();
+    $('#pack-summary').textContent = queue.length ? queue.length.toLocaleString() + ' files · ' + fmt(total) : 'No files yet';
+    for (const e of queue.slice(0,3000)) {
+      const row = el('li','pack-row'), path = el('span','pack-path',e.path), rm = el('button','icon-btn','×');
+      rm.type = 'button'; rm.setAttribute('aria-label','Remove ' + e.path);
+      rm.onclick = () => {
+        const i = queue.indexOf(e); queue.splice(i,1); clearMade(); renderQueue();
+        const next = $('#pack-rows').children[Math.min(i,2999)]?.querySelector('button');
+        (next || $('#pack-add')).focus();
+      };
+      row.append(path,el('span','row-size',fmt(e.file.size)),rm); frag.append(row);
+    }
+    $('#pack-rows').replaceChildren(frag); $('#pack-empty').hidden = !!queue.length; $('#pack-clear').disabled = !queue.length;
+    $('#pack-limit').hidden = queue.length <= 3000;
+    const gz = $('#pack-format').value === 'gz';
+    $('#pack-create').disabled = !queue.length || (gz && queue.length !== 1);
+    $('#pack-create').textContent = 'Create and download .' + (gz ? 'gz' : 'zip') + ' ↓';
+    $('#pack-format-note').textContent = gz ? 'GZIP accepts exactly one file and does not keep folder paths. Choose ZIP for folders or multiple files.' : 'ZIP keeps folder paths. No password is added.';
+  }
+  async function addFiles(files) {
+    if (!files.length) return;
+    await busy('Checking your files…',async () => {
+      const added = Array.from(files,file => ({path:safe(file.webkitRelativePath || file.name),file})), next = [...queue,...added];
+      // Worker validation is shared with creation and does not read file contents.
+      await call('check-create',{es:next});
+      queue = next; clearMade(); renderQueue();
+      if (added.some((e,i) => e.path !== (files[i].webkitRelativePath || files[i].name))) toast('Some paths were made safe. Review the names in your queue.');
+    });
+  }
+  $('#mode-pack').onclick = () => packMode(true); $('#mode-open').onclick = () => packMode(false);
+  $('#pack-add').onclick = () => $('#pack-picker').click(); $('#pack-folder').onclick = () => $('#pack-dir').click();
+  for (const id of ['#pack-picker','#pack-dir']) $(id).onchange = async () => { const files = Array.from($(id).files); $(id).value = ''; await addFiles(files); };
+  if (!('webkitdirectory' in $('#pack-dir'))) { $('#pack-folder').hidden = true; $('#pack-folder-note').textContent = 'This browser supports adding files. Use a browser with folder selection to keep folder paths.'; }
+  $('#pack-clear').onclick = () => { queue = []; clearMade(); renderQueue(); $('#pack-add').focus(); };
+  $('#pack-format').onchange = renderQueue;
+  $('#pack-form').onsubmit = ev => {
+    ev.preventDefault();
+    busy('Creating your archive…',async () => {
+      const format = $('#pack-format').value, base = safe($('#pack-name').value.trim()).split('/').pop()?.replace(/\.(zip|gz)$/i,'');
+      if (!base) fail('Choose a name for your archive.');
+      const blob = await call('create',{es:queue,format});
+      made = {blob,name:base + '.' + format}; dlBlob(blob,made.name);
+      $('#pack-done').textContent = made.name + ' · ' + fmt(blob.size) + ' · Ready to download.';
+      $('#pack-result').hidden = false;
+    });
+  };
+  $('#pack-again').onclick = () => made && dlBlob(made.blob,made.name);
+  $('#pack-view').onclick = () => made && openFile(new File([made.blob],made.name));
   const types = {png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',ico:'image/x-icon',svg:'image/svg+xml',mp4:'video/mp4',webm:'video/webm',ogv:'video/ogg',mov:'video/quicktime',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac',aac:'audio/aac',pdf:'application/pdf'};
   function fileType(e,a) {
     const ext = e.name.split('.').pop().toLowerCase();
@@ -467,13 +574,20 @@
   window.addEventListener('popstate',() => closePreview(true));
   document.addEventListener('keydown',ev => {
     if ($('#preview').open) { if (ev.key === 'ArrowLeft') { ev.preventDefault(); step(-1); } if (ev.key === 'ArrowRight') { ev.preventDefault(); step(1); } }
-    else if (ev.key === '/' && ctx && !/INPUT|TEXTAREA/.test(ev.target.tagName)) { ev.preventDefault(); $('#search').focus(); }
+    else if (ev.key === '/' && ctx && $('#packing').hidden && !/INPUT|TEXTAREA/.test(ev.target.tagName)) { ev.preventDefault(); $('#search').focus(); }
   });
   // The entire page accepts file drops; links and text keep their native behavior.
   window.addEventListener('dragenter',ev => { if (Array.from(ev.dataTransfer.types).includes('Files')) { ev.preventDefault(); dragN++; $('#drag').hidden = false; } });
   window.addEventListener('dragover',ev => { if (Array.from(ev.dataTransfer.types).includes('Files')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
   window.addEventListener('dragleave',() => { dragN = Math.max(0,dragN-1); if (!dragN) $('#drag').hidden = true; });
-  window.addEventListener('drop',ev => { if (Array.from(ev.dataTransfer.types).includes('Files')) { ev.preventDefault(); dragN = 0; $('#drag').hidden = true; openFile(ev.dataTransfer.files[0]); } });
+  window.addEventListener('drop',ev => {
+    if (!Array.from(ev.dataTransfer.types).includes('Files')) return;
+    ev.preventDefault(); dragN = 0; $('#drag').hidden = true;
+    if (!$('#packing').hidden) {
+      if (Array.from(ev.dataTransfer.items).some(i => i.webkitGetAsEntry?.()?.isDirectory)) toast('Use Add folder to keep a folder’s contents and paths.',true);
+      else addFiles(Array.from(ev.dataTransfer.files));
+    } else openFile(ev.dataTransfer.files[0]);
+  });
   window.addEventListener('blur',() => { dragN = 0; $('#drag').hidden = true; });
   window.addEventListener('beforeinstallprompt',ev => { ev.preventDefault(); installEvent = ev; });
   window.addEventListener('appinstalled',() => { installEvent = null; $('#install').hidden = true; toast('Unpack is installed. See you offline.'); });
