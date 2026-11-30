@@ -1,5 +1,6 @@
 /* Bump this version whenever an app-shell file changes. */
-const VER = 'unpack-v2';
+const VER = 'zipper-v3';
+// Keep the local share handoff compatible with tabs opened before the rename.
 const SHARES = 'unpack-shares';
 const SHELL = ['/', '/manifest.webmanifest', '/static/style.css', '/static/app.js', '/static/fflate.min.js', '/static/icon.svg', '/static/icon-192.png', '/static/icon-512.png', '/static/icon-maskable-512.png'];
 self.addEventListener('install', ev => {
@@ -8,7 +9,7 @@ self.addEventListener('install', ev => {
 });
 self.addEventListener('activate', ev => {
   ev.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key.startsWith('unpack-') && key !== VER && key !== SHARES) await caches.delete(key);
+    for (const key of await caches.keys()) if ((key.startsWith('unpack-') || key.startsWith('zipper-')) && key !== VER && key !== SHARES) await caches.delete(key);
     await self.clients.claim();
   })());
 });

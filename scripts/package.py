@@ -15,9 +15,9 @@ out = root / 'dist'
 out.mkdir(exist_ok=True)
 checksums = '\n'.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + str(p.relative_to(root)) for p in paths) + '\n'
 (out / 'SHA256SUMS.txt').write_text(checksums)
-with zipfile.ZipFile(out / 'unpack-complete.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(out / 'zipper-complete.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for p in paths:
-        z.write(p, 'unpack/' + str(p.relative_to(root)))
-    z.write(out / 'SHA256SUMS.txt', 'unpack/SHA256SUMS.txt')
-print(str(out / 'unpack-complete.zip'))
+        z.write(p, 'zipper/' + str(p.relative_to(root)))
+    z.write(out / 'SHA256SUMS.txt', 'zipper/SHA256SUMS.txt')
+print(str(out / 'zipper-complete.zip'))
 print('%d complete files plus checksums' % len(paths))

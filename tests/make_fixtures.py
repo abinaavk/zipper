@@ -15,7 +15,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / 'tests' / 'fixtures'
 out.mkdir(exist_ok=True)
 png = (root / 'static' / 'icon-192.png').read_bytes()
-text = b'Hello from Unpack.\nYour files stay on this device.\n'
+text = b'Hello from Zipper.\nYour files stay on this device.\n'
 bin_data = bytes(range(256))
 # A real PCM WAV validates the native audio element without external media.
 audio = io.BytesIO()

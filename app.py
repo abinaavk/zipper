@@ -1,4 +1,4 @@
-"""Unpack serves an offline app shell. Archive bytes stay in the browser."""
+"""Zipper serves an offline app shell. Archive bytes stay in the browser."""
 from pathlib import Path
 from flask import Flask, jsonify, redirect, send_from_directory
 

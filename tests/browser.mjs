@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = fileURLToPath(new URL('../',import.meta.url));
-const base = process.env.UNPACK_URL || 'http://127.0.0.1:8010';
+const base = process.env.ZIPPER_URL || 'http://127.0.0.1:8010';
 const out = root + 'tests/results'; await mkdir(out,{recursive:true});
 const browser = await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),args:process.env.CHROMIUM_NO_SANDBOX ? ['--no-sandbox'] : []});
 const context = await browser.newContext({viewport:{width:1280,height:1000},acceptDownloads:true});
@@ -17,21 +17,21 @@ async function wait() { await p.waitForFunction(() => document.querySelector('#b
 async function open(name) { await p.locator('#picker').setInputFiles(root+'tests/fixtures/'+name); await wait(); }
 const row = path => p.locator('.row').filter({has:p.locator('.row-main[title='+JSON.stringify(path)+']')});
 async function preview(path) { await row(path).locator('.row-main').click(); await p.waitForSelector('#preview-body .spinner',{state:'detached'}); }
-async function close() { await p.locator('#close-preview').click(); await p.waitForFunction(() => !history.state?.unpackPreview); }
+async function close() { await p.locator('#close-preview').click(); await p.waitForFunction(() => !history.state?.zipperPreview); }
 async function download(locator,name) { const promise = p.waitForEvent('download'); await locator.click(); const d = await promise; await d.saveAs(out+'/'+name); await wait(); return out+'/'+name; }
 function zipInfo(path) { return JSON.parse(execFileSync('python3',['-c',"import json,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(json.dumps({n:len(z.read(n)) for n in z.namelist()}))",path],{encoding:'utf8'})); }
 try {
   await p.goto(base); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => !!navigator.serviceWorker.controller);
   const manifest = await (await context.request.get(base+'/manifest.webmanifest')).json();
   ok(manifest.icons.length === 4 && manifest.file_handlers.length === 1 && manifest.share_target.method === 'POST','manifest has icons, OS file handlers and POST sharing');
-  ok(await p.evaluate(async () => { const c = await caches.open('unpack-v2'); return (await c.keys()).length === 9; }),'service worker registers and precaches the complete shell');
+  ok(await p.evaluate(async () => { const c = await caches.open('zipper-v3'); return (await c.keys()).length === 9; }),'service worker registers and precaches the complete shell');
   await p.screenshot({path:out+'/landing-desktop.png',fullPage:true});
   for (const [name,count] of [['sample.zip',9],['renamed.docx',9],['sample.tar',10],['gnu.tar',10],['pax.tar',10],['sample.tgz',10],['single.gz',1],['named.gz',1]]) {
     await open(name); ok((await p.locator('#archive-meta').textContent()).startsWith(count+' files'),'lists '+name+' by magic bytes');
     const path = name.endsWith('.gz') ? (name === 'named.gz' ? 'greeting.txt' : 'single') : 'docs/readme.txt';
-    await preview(path); ok((await p.locator('#preview-body pre').textContent()).includes('Hello from Unpack.'),'text preview in '+name); await close();
+    await preview(path); ok((await p.locator('#preview-body pre').textContent()).includes('Hello from Zipper.'),'text preview in '+name); await close();
     const dl = await download(row(path).locator('.icon-btn'),name+'.txt');
-    ok((await readFile(dl,'utf8')).startsWith('Hello from Unpack.'),'direct download matches contents for '+name);
+    ok((await readFile(dl,'utf8')).startsWith('Hello from Zipper.'),'direct download matches contents for '+name);
   }
   await open('sample.zip');
   const names = await p.locator('[data-path^="docs/"] .row-name').allTextContents();
@@ -65,7 +65,7 @@ try {
   await preview('binary/data.bin');
   ok((await p.locator('#preview-body pre').textContent()).startsWith('000000  00 01') && (await p.locator('.preview-notice').textContent()).includes('192'),'binary preview shows the first 192 bytes');
   await p.keyboard.press('ArrowRight'); await p.waitForSelector('#preview-body .spinner',{state:'detached'});
-  ok(await p.locator('#preview-title').textContent() !== 'data.bin','arrow key moves through visible files'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !history.state?.unpackPreview);
+  ok(await p.locator('#preview-title').textContent() !== 'data.bin','arrow key moves through visible files'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !history.state?.zipperPreview);
   await preview('audio/tone.wav'); await p.waitForFunction(() => document.querySelector('audio')?.readyState >= 1);
   ok(await p.locator('audio').evaluate(e => e.controls && e.duration > 0),'native audio preview loads with controls'); await close();
   await preview('docs/page.pdf');
@@ -92,7 +92,7 @@ try {
   ok((await p.locator('.preview-notice').textContent()).includes('2 MB') && (await p.locator('#preview-body pre').textContent()).length === 2*1024*1024,'text preview truncates at 2 MB'); await close();
   await open('nested.zip'); await preview('inside/child.anything'); await p.locator('#nested').click(); await wait();
   ok((await p.locator('#archive-meta').textContent()).startsWith('9 files') && await p.locator('#back').isVisible(),'opens a nested archive with arbitrary extension');
-  await p.waitForFunction(() => !history.state?.unpackPreview); await p.locator('#back').click(); await wait();
+  await p.waitForFunction(() => !history.state?.zipperPreview); await p.locator('#back').click(); await wait();
   ok(await p.locator('#archive-title').textContent() === 'nested.zip','nested back stack restores parent');
   for (const [name,msg] of [['encrypted.zip','password-protected'],['corrupt.zip','damaged or not a valid archive'],['random.bin','damaged or not a valid archive'],['oversized.zip','1.5 GB'],['bzip2.bin','bzip2'],['xz.bin','xz'],['7z.bin','7z'],['rar.bin','RAR'],['collisions.zip','collide'],['crc.gz','damaged or not a valid archive'],['multi.gz','Multi-member']]) {
     await p.locator('#toasts').evaluate(e => e.replaceChildren()); await open(name);

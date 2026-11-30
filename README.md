@@ -1,4 +1,6 @@
-# Unpack
+# Zipper
+
+Source: [abinaavk/zipper](https://github.com/abinaavk/zipper).
 
 A free, public archive viewer and packer. Open an archive to browse, preview and download files, or choose files and folders to create a ZIP or GZIP entirely in your browser. No account, database, analytics, CDN, or archive upload. Flask serves the application; a local browser worker handles archives.
 
@@ -69,11 +71,12 @@ scripts/
   verify_server.py       Route/header/fallback checks
   test.sh                Run fixture, server, and browser checks
 deploy/
-  unpack.service
+  zipper.service
   nginx.conf
 tests/
   make_fixtures.py
   browser.mjs
+  branding.mjs           Branding and upgrade from the previous PWA cache
   packing.mjs            ZIP/GZIP creation, paths, privacy, offline and mobile checks
   package.json
   package-lock.json
@@ -84,27 +87,27 @@ tests/
 
 ## Deployment
 
-These commands assume the complete project has been copied to `/opt/unpack`. Create the service user and install the OS dependencies:
+These commands assume the complete project has been copied to `/opt/zipper`. Create the service user and install the OS dependencies:
 
 ```bash
 sudo apt update
 sudo apt install python3 python3-venv nginx
-sudo useradd --system --home /opt/unpack --shell /usr/sbin/nologin unpack
-sudo python3 -m venv /opt/unpack/.venv
-sudo /opt/unpack/.venv/bin/python -m pip install -r /opt/unpack/requirements.txt
-sudo chown -R root:unpack /opt/unpack
-sudo chmod -R u=rwX,g=rX,o= /opt/unpack
-sudo cp /opt/unpack/deploy/unpack.service /etc/systemd/system/unpack.service
-sudo cp /opt/unpack/deploy/nginx.conf /etc/nginx/sites-available/unpack
-sudo ln -s /etc/nginx/sites-available/unpack /etc/nginx/sites-enabled/unpack
+sudo useradd --system --home /opt/zipper --shell /usr/sbin/nologin zipper
+sudo python3 -m venv /opt/zipper/.venv
+sudo /opt/zipper/.venv/bin/python -m pip install -r /opt/zipper/requirements.txt
+sudo chown -R root:zipper /opt/zipper
+sudo chmod -R u=rwX,g=rX,o= /opt/zipper
+sudo cp /opt/zipper/deploy/zipper.service /etc/systemd/system/zipper.service
+sudo cp /opt/zipper/deploy/nginx.conf /etc/nginx/sites-available/zipper
+sudo ln -s /etc/nginx/sites-available/zipper /etc/nginx/sites-enabled/zipper
 sudo nginx -t
 sudo systemctl daemon-reload
-sudo systemctl enable --now unpack
+sudo systemctl enable --now zipper
 sudo systemctl reload nginx
 curl --fail http://127.0.0.1:8080/healthz
 ```
 
-If the service user or Nginx symlink already exists, reuse it. Inspect failures with `sudo journalctl -u unpack -n 50`. Gunicorn runs two workers on `127.0.0.1:8010`. The supplied Nginx listener is only on `127.0.0.1:8080`, ready for a same-host tunnel. Adjust existing Nginx sites if they conflict. The server never needs archive storage or a writable application directory. Gunicorn's optional control socket is disabled so the hardened service does not need a writable home directory.
+For an existing Unpack deployment, stop and disable `unpack.service` before enabling `zipper.service`, copy the project into `/opt/zipper`, and replace the old Nginx site link with the Zipper site. Do not run both services on port 8010. If the Zipper service user or Nginx symlink already exists, reuse it. Inspect failures with `sudo journalctl -u zipper -n 50`. Gunicorn runs two workers on `127.0.0.1:8010`. The supplied Nginx listener is only on `127.0.0.1:8080`, ready for a same-host tunnel. Adjust existing Nginx sites if they conflict. The server never needs archive storage or a writable application directory. Gunicorn's optional control socket is disabled so the hardened service does not need a writable home directory.
 
 The configuration disables HTTP access logs; it does not install analytics. Your hosting provider or Cloudflare may retain network metadata under their policies. No archive bytes are sent by normal file-open, preview, or download operations.
 
@@ -133,7 +136,7 @@ For a public deployment, confirm the manifest and `/sw.js` load over HTTPS, inst
 
 Archives are kept in memory, including the current nested stack. Large archives and long filenames can exhaust a device well below the 1.5 GB limit. There is no streaming-to-disk ZIP export or cancellation control. Browser media codecs and native PDF viewers vary; download is always available when a preview cannot decode. Directory export cannot bypass OS filename rules, case-insensitive name conflicts, disk quotas, or permission prompts. In the viewer, only the first file in a multi-file drop, share, or OS launch is opened. In the packing view, all dropped files are added to the queue.
 
-Offline use requires a successful initial app-shell cache. A new service worker waits until existing tabs close; this avoids replacing the active service worker during archive work. Cached shell files use stale-while-revalidate, so close/reopen after updates. Native install/share/file-association behavior needs a real-device check; headless tests validate the API plumbing and local share interception, not an Android or iOS system sheet.
+Offline use requires a successful initial app-shell cache. A new service worker waits until existing tabs close; this avoids replacing the active service worker during archive work. Cached shell files use stale-while-revalidate, so close/reopen after updates. The Zipper release uses `zipper-v3` and removes old `unpack-*` app-shell caches on activation. The internal `unpack-shares` handoff and its header remain compatible so a pending local share survives the rename. The PWA identity (`id`, start URL and scope) stays `/` for existing installations. Native install/share/file-association behavior needs a real-device check; headless tests validate the API plumbing and local share interception, not an Android or iOS system sheet.
 
 ## Development and verification
 
@@ -153,10 +156,10 @@ npx --prefix tests playwright install --with-deps chromium
 bash scripts/test.sh
 ```
 
-The runner creates actual ZIP, TAR, TGZ, GZ, nested and encrypted archives, plus malformed, oversized, checksum, path-traversal, Unicode pax/GNU and rendering-cap fixtures. Browser tests use Playwright against Gunicorn, reopen generated downloads with Python's `zipfile` CRC verification, exercise previews/navigation/selection, check manifest/service worker/local multipart sharing and offline use, and check no horizontal overflow at **360px in both themes**. The packing suite checks real files/folders, byte-exact ZIP/GZIP downloads, sanitized paths and collision refusal, selection editing, switching tools, offline creation and phone layouts. Directory-write handles and launchQueue input are stubbed; real browser DOM, archive parsing, writes to those handles and all downloads are exercised. Results and screenshots are written under `tests/results/`.
+The runner creates actual ZIP, TAR, TGZ, GZ, nested and encrypted archives, plus malformed, oversized, checksum, path-traversal, Unicode pax/GNU and rendering-cap fixtures. Browser tests use Playwright against Gunicorn, reopen generated downloads with Python's `zipfile` CRC verification, exercise previews/navigation/selection, check manifest/service worker/local multipart sharing and offline use, and check no horizontal overflow at **360px in both themes**. The packing suite checks real files/folders, byte-exact ZIP/GZIP downloads, sanitized paths and collision refusal, selection editing, switching tools, offline creation and phone layouts. Directory-write handles and launchQueue input are stubbed; real browser DOM, archive parsing, writes to those handles and all downloads are exercised. The branding suite starts a temporary loopback server and upgrades the published Unpack PWA to Zipper on the same origin, checking waiting activation, cache cleanup, pending-share pickup, install identity and offline viewing. It requires a Git checkout containing baseline commit `9a51709ad0509188c6d10826717ae247a0d57140`; use a full clone for this suite. Results and screenshots are written under `tests/results/`.
 
-Set `UNPACK_URL` to use an already-running server. Optional constrained-environment overrides: `PLAYWRIGHT_MODULE`, `CHROMIUM_PATH`, and `CHROMIUM_NO_SANDBOX=1` (only for an isolated test container). Fonts and system libraries must be installed for useful screenshots.
+Set `ZIPPER_URL` to use an already-running server. Optional constrained-environment overrides: `PLAYWRIGHT_MODULE`, `CHROMIUM_PATH`, and `CHROMIUM_NO_SANDBOX=1` (only for an isolated test container). Fonts and system libraries must be installed for useful screenshots.
 
-**After every shell/script/style/icon change, bump `VER` in `static/sw.js` and the expected cache name in `tests/browser.mjs`.** Keep the shell list current. Refresh dependency pins deliberately and repeat the tests. fflate is vendored from [the upstream package](https://github.com/101arrowz/fflate) with its license retained. PWA support follows the browser's [share-target](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/share_target) and [file-handling](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/file_handlers) APIs.
+**After every shell/script/style/icon change, bump `VER` in `static/sw.js` and the expected cache names in all three browser suites.** Keep the shell list current. Refresh dependency pins deliberately and repeat the tests. fflate is vendored from [the upstream package](https://github.com/101arrowz/fflate) with its license retained. PWA support follows the browser's [share-target](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/share_target) and [file-handling](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/file_handlers) APIs.
 
 Suggested next step: deploy to your HTTPS tunnel hostname, then test install, Android sharing, iOS Back and Safari preview behavior on a real phone.

@@ -333,17 +333,17 @@
     if (!file) return;
     if ($('#preview').open) closePreview();
     await busy('Opening your archive…',async () => {
-      if (file.size > MAX) fail('This file is too large for Unpack’s 1.5 GB browser limit. Try a smaller archive.');
+      if (file.size > MAX) fail('This file is too large for Zipper’s 1.5 GB browser limit. Try a smaller archive.');
       const next = await call('open',{buf:await file.arrayBuffer(),name:file.name}); showArchive(next);
     });
   }
   function showArchive(next) {
     ctx = next; selected = new Set(); expanded = new Set(); $('#search').value = '';
-    $('#packing').hidden = true; $('#drag-title').textContent = 'Drop it. Unpack it.'; $('#mode-open').setAttribute('aria-pressed','true'); $('#mode-pack').setAttribute('aria-pressed','false'); $('#landing').hidden = true; $('#archive').hidden = false; $('#back').hidden = !ctx.depth;
+    $('#packing').hidden = true; $('#drag-title').textContent = 'Drop an archive.'; $('#mode-open').setAttribute('aria-pressed','true'); $('#mode-pack').setAttribute('aria-pressed','false'); $('#landing').hidden = true; $('#archive').hidden = false; $('#back').hidden = !ctx.depth;
     $('#archive-title').textContent = ctx.name;
     const fs = ctx.es.filter(e => !e.dir);
     $('#archive-meta').textContent = fs.length.toLocaleString() + ' files · ' + fmt(ctx.total) + ' unpacked · ' + fmt(ctx.size) + ' archive · ' + ctx.type;
-    document.title = ctx.name + ' — Unpack';
+    document.title = ctx.name + ' — Zipper';
     folders = new Map(); roots = [];
     function folder(path) {
       if (folders.has(path)) return folders.get(path);
@@ -441,8 +441,8 @@
     if (locked) return;
     $('#packing').hidden = !on; $('#landing').hidden = on || !!ctx; $('#archive').hidden = on || !ctx;
     $('#mode-pack').setAttribute('aria-pressed',String(on)); $('#mode-open').setAttribute('aria-pressed',String(!on));
-    $('#drag-title').textContent = on ? 'Drop files. Pack them.' : 'Drop it. Unpack it.';
-    document.title = on ? 'Create an archive — Unpack' : ctx ? ctx.name + ' — Unpack' : 'Unpack — a little less zipped';
+    $('#drag-title').textContent = on ? 'Drop files. Pack them.' : 'Drop an archive.';
+    document.title = on ? 'Create an archive — Zipper' : ctx ? ctx.name + ' — Zipper' : 'Zipper — a little less zipped';
     if (on && focus) $('#pack-title').focus();
   }
   function clearMade() { made = null; $('#pack-result').hidden = true; }
@@ -516,14 +516,14 @@
     if (!$('#preview').open) return;
     cleanupPreview(); $('#preview').close(); pv = null;
     document.body.append($('#toasts'),$('#busy'));
-    if (!fromPop && history.state && history.state.unpackPreview) history.back();
+    if (!fromPop && history.state && history.state.zipperPreview) history.back();
   }
   async function preview(e, push = true) {
     if (locked) return;
     cleanupPreview(); const token = seq; pv = e;
     $('#preview-title').textContent = e.name; $('#preview-path').textContent = e.path + ' · ' + fmt(e.size);
     $('#nested').hidden = true; $('#preview-body').append(el('span','spinner'));
-    if (!$('#preview').open) { $('#preview').showModal(); $('#preview').append($('#toasts'),$('#busy')); if (push) history.pushState({unpackPreview:true},''); }
+    if (!$('#preview').open) { $('#preview').showModal(); $('#preview').append($('#toasts'),$('#busy')); if (push) history.pushState({zipperPreview:true},''); }
     const i = visible.findIndex(f => f.id === e.id);
     $('#preview-count').textContent = (i+1) + ' / ' + visible.length;
     $('#prev').disabled = i <= 0; $('#next').disabled = i < 0 || i >= visible.length-1;
@@ -590,7 +590,7 @@
   });
   window.addEventListener('blur',() => { dragN = 0; $('#drag').hidden = true; });
   window.addEventListener('beforeinstallprompt',ev => { ev.preventDefault(); installEvent = ev; });
-  window.addEventListener('appinstalled',() => { installEvent = null; $('#install').hidden = true; toast('Unpack is installed. See you offline.'); });
+  window.addEventListener('appinstalled',() => { installEvent = null; $('#install').hidden = true; toast('Zipper is installed. See you offline.'); });
   $('#install').onclick = async () => {
     if (installEvent) { const ev = installEvent; installEvent = null; await ev.prompt(); await ev.userChoice; }
     else if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) toast('To install: tap Share in Safari, then Add to Home Screen.');
@@ -600,7 +600,7 @@
   if ('launchQueue' in window) window.launchQueue.setConsumer(async params => { if (params.files && params.files[0]) { try { await openFile(await params.files[0].getFile()); } catch { toast('Could not open that file. Try choosing it here.',true); } } });
   async function shared() {
     const q = new URLSearchParams(location.search);
-    if (q.has('share-error')) { toast('Open Unpack once before sharing files to it. You can choose your archive here.',true); history.replaceState(null,'','/'); }
+    if (q.has('share-error')) { toast('Open Zipper once before sharing files to it. You can choose your archive here.',true); history.replaceState(null,'','/'); }
     if (!q.has('shared')) return;
     try {
       const cache = await caches.open('unpack-shares'), res = await cache.match('/__shared_archive__');

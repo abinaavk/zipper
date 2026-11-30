@@ -1,6 +1,6 @@
 {
-  "name": "Unpack — Private Archive Viewer",
-  "short_name": "Unpack",
+  "name": "Zipper — Private Archive Viewer",
+  "short_name": "Zipper",
   "description": "Browse, preview and download archive files privately on your device.",
   "id": "/",
   "start_url": "/",

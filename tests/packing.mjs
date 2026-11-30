@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = fileURLToPath(new URL('../',import.meta.url)), out = root+'tests/results';
-const base = process.env.UNPACK_URL || 'http://127.0.0.1:8010';
+const base = process.env.ZIPPER_URL || 'http://127.0.0.1:8010';
 await mkdir(out,{recursive:true});
 const dir = root+'tests/fixtures/packing-project', loose = root+'tests/fixtures/packing-loose';
 await mkdir(dir+'/notes',{recursive:true}); await mkdir(dir+'/images',{recursive:true}); await mkdir(loose,{recursive:true});
@@ -63,7 +63,7 @@ try {
   ok((await p.locator('#archive-meta').textContent()).startsWith('5 files') && await p.locator('#packing').isHidden(),'new ZIP opens in the existing viewer');
   await p.locator('.row-main[title="readme.txt"]').click(); await p.waitForSelector('#preview-body pre');
   ok((await p.locator('#preview-body pre').textContent()).includes('Hello, 世界!'),'created text previews correctly');
-  await p.locator('#close-preview').click(); await p.waitForFunction(() => !history.state?.unpackPreview);
+  await p.locator('#close-preview').click(); await p.waitForFunction(() => !history.state?.zipperPreview);
   await p.locator('#mode-pack').click(); ok(await p.locator('.pack-row').count() === 5,'switching tools preserves the packing queue');
   await p.locator('#mode-open').click(); ok(await p.locator('#archive-title').textContent() === 'my-files.zip','switching tools preserves the viewer');
   await p.locator('#mode-pack').click();
@@ -130,7 +130,7 @@ try {
   ok(execFileSync('python3',['-c','import gzip,sys; print(len(gzip.decompress(open(sys.argv[1],"rb").read())))',offlineGz.path],{encoding:'utf8'}).trim() === String(contents['notes/readme.txt'].length),'GZIP creation also works offline');
   await context.setOffline(false);
   ok(requests.every(r => r.method === 'GET' && r.url.startsWith(base+'/')),'packing makes no upload requests or external connections');
-  ok(await p.evaluate(async () => (await caches.keys()).includes('unpack-v2')),'updated app shell is cached as unpack-v2');
+  ok(await p.evaluate(async () => (await caches.keys()).includes('zipper-v3')),'updated app shell is cached as zipper-v3');
   for (const colorScheme of ['light','dark']) {
     await p.emulateMedia({colorScheme}); await p.setViewportSize({width:360,height:800}); await clear();
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),'empty packing layout fits 360px in '+colorScheme);

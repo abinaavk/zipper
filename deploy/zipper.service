@@ -1,14 +1,14 @@
 [Unit]
-Description=Unpack private archive viewer
+Description=Zipper private archive viewer
 After=network.target
 
 [Service]
 Type=simple
-User=unpack
-Group=unpack
-WorkingDirectory=/opt/unpack
-Environment=PATH=/opt/unpack/.venv/bin
-ExecStart=/opt/unpack/.venv/bin/gunicorn -w 2 -b 127.0.0.1:8010 --timeout 60 --no-control-socket --access-logfile /dev/null --error-logfile - app:app
+User=zipper
+Group=zipper
+WorkingDirectory=/opt/zipper
+Environment=PATH=/opt/zipper/.venv/bin
+ExecStart=/opt/zipper/.venv/bin/gunicorn -w 2 -b 127.0.0.1:8010 --timeout 60 --no-control-socket --access-logfile /dev/null --error-logfile - app:app
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
