@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f9fc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111218" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Open an archive. Find your files. Keep it private. Unpack works entirely in your browser, even offline.">
+  <meta name="color-scheme" content="light dark">
+  <title>Unpack — a little less zipped</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head">
+    <a class="brand" href="/" aria-label="Unpack home"><img src="/static/icon.svg" width="32" height="32" alt=""><span>unpack<span class="brand-dot">.</span></span></a>
+    <div class="head-right"><span class="local-status"><i></i> All local. All yours.</span><button id="install" class="quiet">Install app <span aria-hidden="true">↗</span></button></div>
+  </header>
+  <main id="main">
+    <section id="landing" aria-labelledby="hero-title">
+      <div class="eyebrow"><span class="small-line"></span> YOUR FILES, UNZIPPED.</div>
+      <h1 id="hero-title">Good things<br>come <span>unpacked.</span></h1>
+      <p class="hero-copy">Peek inside any archive. Take just what you need.<br class="desktop"> Everything happens right here, in your browser.</p>
+      <button id="drop" class="drop-zone">
+        <span class="archive-art" aria-hidden="true"><span class="art-back"></span><span class="art-front"><span class="zip-teeth"></span><span class="zip-pull"></span></span><span class="art-plus">+</span></span>
+        <span class="drop-title">Drop your archive here</span>
+        <span class="drop-sub">or <span class="link-text">browse files <span aria-hidden="true">↗</span></span></span>
+        <span class="drop-hint">Nothing leaves your device. Ever.</span>
+      </button>
+      <input id="picker" type="file" hidden aria-label="Choose an archive">
+      <div class="formats" aria-label="Supported archive formats"><span>ZIP</span><span>TAR</span><span>TAR.GZ</span><span>GZ</span><span>JAR</span><span>APK</span><span>EPUB</span><span title="Office documents, app packages, and other ZIP-based formats">+ zip-based</span></div>
+      <div class="facts">
+        <article><span class="fact-icon" aria-hidden="true">⌁</span><h2>Yours stays yours</h2><p>No uploads, no accounts. <br>Just you and your files.</p></article>
+        <article><span class="fact-icon" aria-hidden="true">◉</span><h2>A look before a download</h2><p>Preview images, documents, <br>code, audio and video.</p></article>
+        <article><span class="fact-icon" aria-hidden="true">↓</span><h2>Take what you need</h2><p>One file, a folder, or everything. <br>You’re in control.</p></article>
+      </div>
+    </section>
+    <section id="archive" hidden aria-label="Archive contents">
+      <div class="archive-top"><div class="archive-heading"><button id="back" class="icon-btn" aria-label="Back to parent archive" hidden>←</button><div class="archive-mark" aria-hidden="true">▤</div><div class="archive-name"><span class="eyebrow">INSIDE YOUR ARCHIVE</span><h1 id="archive-title"></h1><p id="archive-meta"></p></div></div><button id="new" class="quiet">Open another <span aria-hidden="true">+</span></button></div>
+      <div class="toolbar"><label class="search-wrap"><span class="search-icon" aria-hidden="true"></span><input id="search" type="search" placeholder="Find a file…" aria-label="Search files" autocomplete="off"><kbd>/</kbd></label><div class="download-actions"><button id="save" class="quiet" hidden>Save to folder</button><button id="download" class="primary">Download all <span aria-hidden="true">↓</span></button></div></div>
+      <div class="file-panel"><div class="list-head"><label class="select-label"><input id="all" type="checkbox" aria-label="Select all files"><span id="list-label">Name</span></label><span>Size</span><span class="action-label">Actions</span></div><div id="rows" role="list" aria-label="Files and folders"></div><p id="empty" class="empty" hidden>No files match your search.</p><p id="limit" class="list-note" hidden>Showing the first 3,000 rows. Use search to find the rest.</p><div class="list-foot"><span id="shown"></span><span><i class="privacy-dot"></i> Only on your device</span></div></div>
+      <p class="archive-tip">A little tip: tap a file to take a look inside. <span>Drop another archive any time.</span></p>
+    </section>
+  </main>
+  <footer class="site-foot"><span>A little less zipped. A little more simple.</span><span>Private by design <span aria-hidden="true">↗</span></span></footer>
+  <dialog id="preview" aria-labelledby="preview-title"><div class="preview-shell"><header class="preview-head"><div class="preview-name"><h2 id="preview-title"></h2><p id="preview-path"></p></div><button id="preview-download" class="icon-btn" aria-label="Download this file">↓</button><button id="close-preview" class="icon-btn" aria-label="Close preview">✕</button></header><div id="preview-body"></div><footer class="preview-foot"><button id="prev" class="quiet" aria-label="Previous file">← <span>Previous</span></button><span id="preview-count"></span><button id="nested" class="primary" hidden>Open archive ↗</button><button id="next" class="quiet" aria-label="Next file"><span>Next</span> →</button></footer></div></dialog>
+  <div id="busy" hidden role="status" aria-live="polite"><div class="busy-card"><span class="spinner"></span><strong id="busy-label">Opening your archive…</strong><span>Keeping everything on your device.</span></div></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="drag" hidden><div><span aria-hidden="true">↓</span><strong>Drop it. Unpack it.</strong><p>Your archive stays on this device.</p></div></div>
+  <noscript>Unpack needs JavaScript to read archives privately in your browser. Enable it to get started.</noscript>
+</body>
+</html>

@@ -1,0 +1,149 @@
+# Unpack
+
+A free, public archive viewer. Pick or drop an archive, browse its folders, preview files, and download just what you need. No account, database, analytics, CDN, or archive upload. Flask serves the application; a local browser worker handles archives.
+
+## Run locally
+
+Use Python 3.10 or newer on Ubuntu Server or Raspberry Pi OS (64-bit recommended).
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Open **http://127.0.0.1:8010**. For a production-like local run:
+
+```bash
+gunicorn -w 2 -b 127.0.0.1:8010 --no-control-socket --access-logfile /dev/null app:app
+```
+
+No frontend build or Node dependency is needed to run the app. HTTPS or localhost is needed for service workers and directory access. A phone accessing a plain HTTP LAN address can browse archives, but cannot use all PWA features.
+
+## Features
+
+- ZIP and ZIP-based packages regardless of extension: ZIP, JAR, WAR, APK, AAB, IPA, EPUB, WHL, XPI, DOCX, XLSX, PPTX, ODT, ODS, ODP.
+- TAR, TAR.GZ/TGZ, and single-file GZ, detected from bytes. TAR supports ustar prefixes, GNU long names, and byte-counted UTF-8 pax records, including global records.
+- Folders first, natural sorting, folder counts/sizes, collapse controls, automatic expansion for at most 250 files, tri-state selection, select all, and live flat-path search.
+- At most 3,000 rows render at once; search still finds any indexed file. Search `/` focuses the search field.
+- Full-screen image (including SVG as an image), native video/audio, PDF, text/code, and binary hex previews. Text truncates at 2 MiB; hex shows 192 bytes. HTML is inert text.
+- Previous/next visible files with arrow keys, Escape, and phone/browser Back. Nested archive opening supports eight levels and an explicit parent back button.
+- Direct file downloads; folder ZIPs with relative paths; selected/all ZIPs generated with fflate. Supported browsers can save files directly into a chosen directory.
+- Light/dark themes, 44px controls, mobile layouts, safe-area support, status overlays, errors, and visible focus indicators.
+- Offline app shell, install instructions, OS file handlers via `launchQueue`, and Android multipart share-target handling where supported.
+
+## Files
+
+```text
+app.py
+requirements.txt
+README.md
+static/
+  index.html
+  style.css
+  app.js                 UI and local archive worker
+  sw.js                  Offline caching and local share interception
+  manifest.webmanifest
+  fflate.min.js          Pinned fflate 0.8.3 UMD distribution
+  fflate.LICENSE         Upstream MIT license
+  icon.svg
+  icon-192.png
+  icon-512.png
+  icon-maskable-512.png
+scripts/
+  generate_icons.py      Python standard library only
+  package.py             Reproducible source handoff and checksum list
+  verify_server.py       Route/header/fallback checks
+  test.sh                Run fixture, server, and browser checks
+deploy/
+  unpack.service
+  nginx.conf
+tests/
+  make_fixtures.py
+  browser.mjs
+  package.json
+  package-lock.json
+  requirements.txt
+  fixtures/              Generated real archive fixtures
+  results/               Verification report, downloads, and screenshots
+```
+
+## Deployment
+
+These commands assume the complete project has been copied to `/opt/unpack`. Create the service user and install the OS dependencies:
+
+```bash
+sudo apt update
+sudo apt install python3 python3-venv nginx
+sudo useradd --system --home /opt/unpack --shell /usr/sbin/nologin unpack
+sudo python3 -m venv /opt/unpack/.venv
+sudo /opt/unpack/.venv/bin/python -m pip install -r /opt/unpack/requirements.txt
+sudo chown -R root:unpack /opt/unpack
+sudo chmod -R u=rwX,g=rX,o= /opt/unpack
+sudo cp /opt/unpack/deploy/unpack.service /etc/systemd/system/unpack.service
+sudo cp /opt/unpack/deploy/nginx.conf /etc/nginx/sites-available/unpack
+sudo ln -s /etc/nginx/sites-available/unpack /etc/nginx/sites-enabled/unpack
+sudo nginx -t
+sudo systemctl daemon-reload
+sudo systemctl enable --now unpack
+sudo systemctl reload nginx
+curl --fail http://127.0.0.1:8080/healthz
+```
+
+If the service user or Nginx symlink already exists, reuse it. Inspect failures with `sudo journalctl -u unpack -n 50`. Gunicorn runs two workers on `127.0.0.1:8010`. The supplied Nginx listener is only on `127.0.0.1:8080`, ready for a same-host tunnel. Adjust existing Nginx sites if they conflict. The server never needs archive storage or a writable application directory. Gunicorn's optional control socket is disabled so the hardened service does not need a writable home directory.
+
+The configuration disables HTTP access logs; it does not install analytics. Your hosting provider or Cloudflare may retain network metadata under their policies. No archive bytes are sent by normal file-open, preview, or download operations.
+
+### Cloudflare Tunnel
+
+Install `cloudflared` using Cloudflare's instructions for your CPU architecture. Create a named tunnel under your account and configure its public hostname to point to **http://127.0.0.1:8080**. A local tunnel configuration has an ingress entry for your chosen hostname with that service address, followed by a catch-all `http_status:404` entry. Install/run the tunnel as a system service and enable HTTPS for the public hostname. No inbound router port forwarding is needed.
+
+Keep tunnel credentials outside this repository with restrictive file permissions. Do not point the tunnel at Flask's development server. Avoid Cloudflare caching rules that override `no-cache` for `/`, `/sw.js`, or the manifest; let the service worker manage the app shell. Keep `/share-target` same-origin and allow installed-browser service worker interception.
+
+For a public deployment, confirm the manifest and `/sw.js` load over HTTPS, install once, then try opening the installed app in airplane mode. File handlers, share targets, installation prompts, and directory selection depend on browser and OS support.
+
+## Privacy and safety decisions
+
+- The ZIP central directory is walked before extraction. Encryption flags, compression methods, declared sizes, offsets and central records are checked. ZIP CRCs and GZ CRC/size are verified when bytes are extracted.
+- Archives with more than **1,500,000,000 bytes (decimal 1.5 GB)** declared unpacked content are refused. Compressed input also has that cap. Streaming decompression checks actual output against the limit and declared size. The cap is a refusal threshold, not a promise that a phone can process files that large.
+- TAR metadata is validated with checksums and bounds. Symlinks, hard links, devices and FIFOs are skipped. Sparse TAR entries are refused.
+- Paths drop empty, `.` and `..` segments, normalize separators, remove dangerous Windows filename characters and reserved device names, and reject exact path/file-folder collisions. The directory writer sanitizes again. Existing files in a folder you choose can be replaced; choose an empty destination when preserving existing files matters. A directory save is sequential and can leave already-written files if it fails or is interrupted.
+- No archive content is inserted with `innerHTML`. SVG uses `<img>`, HTML uses `textContent`, and PDFs have an explicit PDF blob MIME type. Blob URLs are revoked after use.
+- Single-file GZ names use the gzip filename header where present, otherwise the original filename without `.gz`/`.gzip`.
+- For Android sharing, the active service worker intercepts the multipart POST, caches one local file, redirects to `/?shared=1`, and the page deletes that cache entry before opening. A failed pickup can leave that one local file until another share or site-data clearing. Shared files never enter the server handler in a controlled installed app. Nginx's fallback immediately redirects without proxying the body; Flask's fallback never reads or saves it. Opening/installing the app once is required before sharing.
+- Security response headers include `nosniff`, `no-referrer`, and `DENY` framing. No CSP blocks local blob previews.
+
+## Limitations
+
+7z, RAR, bzip2 and xz are detected and explained, but not decompressed. Password-protected ZIPs, split ZIPs, ZIP64, self-extracting ZIP executables, sparse TAR, multi-member gzip, and ZIP compression other than store/DEFLATE are unsupported. Zip-based documents are browsed as archives; there is no Office or EPUB document renderer. Archive permissions and timestamps are not preserved in new ZIPs.
+
+Archives are kept in memory, including the current nested stack. Large archives and long filenames can exhaust a device well below the 1.5 GB limit. There is no streaming-to-disk ZIP export or cancellation control. Browser media codecs and native PDF viewers vary; download is always available when a preview cannot decode. Directory export cannot bypass OS filename rules, case-insensitive name conflicts, disk quotas, or permission prompts. Only the first file in a multi-file drop, share, or OS launch is opened.
+
+Offline use requires a successful initial app-shell cache. A new service worker waits until existing tabs close; this avoids replacing the active service worker during archive work. Cached shell files use stale-while-revalidate, so close/reopen after updates. Native install/share/file-association behavior needs a real-device check; headless tests validate the API plumbing and local share interception, not an Android or iOS system sheet.
+
+## Development and verification
+
+Regenerate icons without Pillow or an image build tool:
+
+```bash
+python3 scripts/generate_icons.py
+```
+
+Install test dependencies, including Node.js 20 or newer (production does not need these):
+
+```bash
+. .venv/bin/activate
+python -m pip install -r tests/requirements.txt
+npm ci --prefix tests
+npx --prefix tests playwright install --with-deps chromium
+bash scripts/test.sh
+```
+
+The runner creates actual ZIP, TAR, TGZ, GZ, nested and encrypted archives, plus malformed, oversized, checksum, path-traversal, Unicode pax/GNU and rendering-cap fixtures. Browser tests use Playwright against Gunicorn, reopen generated downloads with Python's `zipfile` CRC verification, exercise previews/navigation/selection, check manifest/service worker/local multipart sharing and offline use, and check no horizontal overflow at **360px in both themes**. Directory-write handles and launchQueue input are stubbed; real browser DOM, archive parsing, writes to those handles and all downloads are exercised. Results and screenshots are written under `tests/results/`.
+
+Set `UNPACK_URL` to use an already-running server. Optional constrained-environment overrides: `PLAYWRIGHT_MODULE`, `CHROMIUM_PATH`, and `CHROMIUM_NO_SANDBOX=1` (only for an isolated test container). Fonts and system libraries must be installed for useful screenshots.
+
+**After every shell/script/style/icon change, bump `VER` in `static/sw.js` and the expected cache name in `tests/browser.mjs`.** Keep the shell list current. Refresh dependency pins deliberately and repeat the tests. fflate is vendored from [the upstream package](https://github.com/101arrowz/fflate) with its license retained. PWA support follows the browser's [share-target](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/share_target) and [file-handling](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/file_handlers) APIs.
+
+Suggested next step: deploy to your HTTPS tunnel hostname, then test install, Android sharing, iOS Back and Safari preview behavior on a real phone.
