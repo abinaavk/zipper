@@ -476,7 +476,32 @@
       if (added.some((e,i) => e.path !== (files[i].webkitRelativePath || files[i].name))) toast('Some paths were made safe. Review the names in your queue.');
     });
   }
-  $('#mode-pack').onclick = () => packMode(true); $('#mode-open').onclick = () => packMode(false);
+  // The native dialog contains focus, supports Escape, and keeps archive state intact.
+  const tools = $('#tools');
+  $('#tools-open').onclick = () => {
+    if (locked) return;
+    tools.showModal(); $('#tools-open').setAttribute('aria-expanded','true');
+  };
+  $('#tools-close').onclick = () => tools.close();
+  tools.addEventListener('close',() => $('#tools-open').setAttribute('aria-expanded','false'));
+  tools.addEventListener('click',ev => { if (ev.target === tools) {
+    const r = tools.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) tools.close();
+  } });
+  for (const btn of document.querySelectorAll('[data-tool]')) btn.onclick = () => {
+    if (locked) return;
+    const tool = btn.dataset.tool;
+    if (tools.open) tools.close();
+    $('#convert-note').hidden = tool !== 'convert';
+    if (tool === 'zip' || tool === 'gz') {
+      packMode(true); $('#pack-format').value = tool; renderQueue();
+    } else {
+      packMode(false);
+      // Open the native picker in this click, preserving browser user activation.
+      $('#picker').click();
+    }
+  };
+  $('#mode-pack').onclick = () => { $('#convert-note').hidden = true; packMode(true); }; $('#mode-open').onclick = () => { $('#convert-note').hidden = true; packMode(false); };
   $('#pack-add').onclick = () => $('#pack-picker').click(); $('#pack-folder').onclick = () => $('#pack-dir').click();
   for (const id of ['#pack-picker','#pack-dir']) $(id).onchange = async () => { const files = Array.from($(id).files); $(id).value = ''; await addFiles(files); };
   if (!('webkitdirectory' in $('#pack-dir'))) { $('#pack-folder').hidden = true; $('#pack-folder-note').textContent = 'This browser supports adding files. Use a browser with folder selection to keep folder paths.'; }
@@ -573,6 +598,7 @@
   $('#nested').onclick = () => pv && busy('Opening nested archive…',async () => { const next = await call('nested',{id:pv.id}); closePreview(); showArchive(next); });
   window.addEventListener('popstate',() => closePreview(true));
   document.addEventListener('keydown',ev => {
+    if (tools.open) return;
     if ($('#preview').open) { if (ev.key === 'ArrowLeft') { ev.preventDefault(); step(-1); } if (ev.key === 'ArrowRight') { ev.preventDefault(); step(1); } }
     else if (ev.key === '/' && ctx && $('#packing').hidden && !/INPUT|TEXTAREA/.test(ev.target.tagName)) { ev.preventDefault(); $('#search').focus(); }
   });
@@ -583,6 +609,7 @@
   window.addEventListener('drop',ev => {
     if (!Array.from(ev.dataTransfer.types).includes('Files')) return;
     ev.preventDefault(); dragN = 0; $('#drag').hidden = true;
+    if (tools.open) tools.close();
     if (!$('#packing').hidden) {
       if (Array.from(ev.dataTransfer.items).some(i => i.webkitGetAsEntry?.()?.isDirectory)) toast('Use Add folder to keep a folder’s contents and paths.',true);
       else addFiles(Array.from(ev.dataTransfer.files));

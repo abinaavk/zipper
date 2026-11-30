@@ -33,6 +33,7 @@ try {
     const cache = await caches.open('unpack-shares');
     await cache.put('/__shared_archive__',new Response(new Uint8Array(a),{headers:{'X-Unpack-Name':'pending.zip'}}));
     await (await caches.open('unpack-v1')).put('/obsolete',new Response('old shell'));
+    await (await caches.open('zipper-v3')).put('/obsolete',new Response('old Zipper shell'));
     await (await caches.open('other-app')).put('/keep',new Response('unrelated'));
   },data);
   upgraded = true;
@@ -40,15 +41,15 @@ try {
   await p.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration()).waiting);
   ok(await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).active.state === 'activated'),'new worker waits while the old app tab stays open');
   await p.close(); p = await context.newPage(); await p.goto(base);
-  await p.waitForFunction(async () => { const keys=await caches.keys(); return keys.includes('zipper-v3') && !keys.includes('unpack-v2'); });
+  await p.waitForFunction(async () => { const keys=await caches.keys(); return keys.includes('zipper-v4') && !keys.includes('unpack-v2'); });
   await p.reload();
   ok(await p.title() === 'Zipper — a little less zipped','landing title changes to Zipper after activation');
   ok(await p.locator('.brand').innerText() === 'zipper.' && await p.locator('.brand').getAttribute('aria-label') === 'Zipper home','visible and accessible branding use Zipper');
   const manifest = await (await context.request.get(base+'/manifest.webmanifest')).json();
   ok(manifest.name === 'Zipper — Private Archive Viewer' && manifest.short_name === 'Zipper','install manifest uses Zipper');
   ok(manifest.id === '/' && manifest.scope === '/' && manifest.start_url === '/','existing installed PWA identity is preserved');
-  ok(await p.evaluate(async () => (await (await caches.open('zipper-v3')).keys()).length === 9),'new worker caches the complete nine-file shell');
-  ok(await p.evaluate(async () => { const k=await caches.keys(); return !k.includes('unpack-v1') && !k.includes('unpack-v2') && k.includes('other-app'); }),'activation removes old shells and preserves unrelated caches');
+  ok(await p.evaluate(async () => (await (await caches.open('zipper-v4')).keys()).length === 9),'new worker caches the complete nine-file shell');
+  ok(await p.evaluate(async () => { const k=await caches.keys(); return !k.includes('unpack-v1') && !k.includes('unpack-v2') && !k.includes('zipper-v3') && k.includes('other-app'); }),'activation removes old shells and preserves unrelated caches');
   ok(await p.evaluate(async () => !!await (await caches.open('unpack-shares')).match('/__shared_archive__')),'pending private share survives cache migration');
   await p.goto(base+'/?shared=1');
   await p.waitForFunction(() => document.querySelector('#archive-title').textContent === 'pending.zip' && document.querySelector('#busy').hidden);

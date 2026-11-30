@@ -24,7 +24,7 @@ try {
   await p.goto(base); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => !!navigator.serviceWorker.controller);
   const manifest = await (await context.request.get(base+'/manifest.webmanifest')).json();
   ok(manifest.icons.length === 4 && manifest.file_handlers.length === 1 && manifest.share_target.method === 'POST','manifest has icons, OS file handlers and POST sharing');
-  ok(await p.evaluate(async () => { const c = await caches.open('zipper-v3'); return (await c.keys()).length === 9; }),'service worker registers and precaches the complete shell');
+  ok(await p.evaluate(async () => { const c = await caches.open('zipper-v4'); return (await c.keys()).length === 9; }),'service worker registers and precaches the complete shell');
   await p.screenshot({path:out+'/landing-desktop.png',fullPage:true});
   for (const [name,count] of [['sample.zip',9],['renamed.docx',9],['sample.tar',10],['gnu.tar',10],['pax.tar',10],['sample.tgz',10],['single.gz',1],['named.gz',1]]) {
     await open(name); ok((await p.locator('#archive-meta').textContent()).startsWith(count+' files'),'lists '+name+' by magic bytes');

@@ -18,22 +18,32 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-head">
     <a class="brand" href="/" aria-label="Zipper home"><img src="/static/icon.svg" width="32" height="32" alt=""><span>zipper<span class="brand-dot">.</span></span></a>
-    <div class="head-right"><span class="local-status"><i></i> All local. All yours.</span><button id="install" class="quiet">Install app <span aria-hidden="true">↗</span></button></div>
+    <div class="head-right"><span class="local-status"><i></i> All local. All yours.</span><button id="tools-open" class="icon-btn tools-toggle" aria-label="Open archive tools" aria-haspopup="dialog" aria-controls="tools" aria-expanded="false"><span aria-hidden="true">☰</span></button><button id="install" class="quiet">Install app <span aria-hidden="true">↗</span></button></div>
   </header>
   <main id="main">
     <nav class="mode-switch" aria-label="Archive tools"><button id="mode-open" aria-pressed="true">Open archive</button><button id="mode-pack" aria-pressed="false">Create archive</button></nav>
+    <p id="convert-note" class="convert-note" role="status" hidden>Convert to ZIP: open a TAR, TAR.GZ or GZ archive, then choose <strong>Download all</strong>. A new ZIP keeps its files and folder paths.</p>
     <section id="landing" aria-labelledby="hero-title">
-      <div class="eyebrow"><span class="small-line"></span> YOUR FILES, UNZIPPED.</div>
-      <h1 id="hero-title">Good things<br>come <span>zipped.</span></h1>
-      <p class="hero-copy">Peek inside any archive. Take just what you need.<br class="desktop"> Everything happens right here, in your browser.</p>
+      <div class="eyebrow"><span class="small-line"></span> FREE ARCHIVE TOOLS</div>
+      <h1 id="hero-title">Unzip files.<br><span>Keep it simple.</span></h1>
+      <p class="hero-copy">Open, preview and download. Or create something zipped.<br class="desktop"> Your files stay in your browser, even offline.</p>
       <button id="drop" class="drop-zone">
-        <span class="archive-art" aria-hidden="true"><span class="art-back"></span><span class="art-front"><span class="zip-teeth"></span><span class="zip-pull"></span></span><span class="art-plus">+</span></span>
-        <span class="drop-title">Drop your archive here</span>
-        <span class="drop-sub">or <span class="link-text">browse files <span aria-hidden="true">↗</span></span></span>
-        <span class="drop-hint">Nothing leaves your device. Ever.</span>
+        <span class="select-icon" aria-hidden="true">+</span>
+        <span class="drop-title">Select archive to unzip</span>
+        <span class="drop-sub">or drop your archive here</span>
       </button>
+      <p class="local-note">No uploads. No accounts. Only your device.</p>
       <input id="picker" type="file" hidden aria-label="Choose an archive">
       <div class="formats" aria-label="Supported archive formats"><span>ZIP</span><span>TAR</span><span>TAR.GZ</span><span>GZ</span><span>JAR</span><span>APK</span><span>EPUB</span><span title="Office documents, app packages, and other ZIP-based formats">+ zip-based</span></div>
+      <section class="quick-tools" aria-labelledby="quick-title">
+        <h2 id="quick-title">What would you like to do?</h2>
+        <div class="tool-grid">
+          <button data-tool="zip"><span class="tool-symbol" aria-hidden="true">+</span><span><strong>Create ZIP</strong><small>Pack files and folders</small></span><span aria-hidden="true">↗</span></button>
+          <button data-tool="view"><span class="tool-symbol" aria-hidden="true">◉</span><span><strong>View archive</strong><small>Preview before downloading</small></span><span aria-hidden="true">↗</span></button>
+          <button data-tool="convert"><span class="tool-symbol" aria-hidden="true">⇄</span><span><strong>Convert to ZIP</strong><small>From TAR, TAR.GZ or GZ</small></span><span aria-hidden="true">↗</span></button>
+          <button data-tool="gz"><span class="tool-symbol" aria-hidden="true">↓</span><span><strong>Create GZIP</strong><small>Compress a single file</small></span><span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
       <div class="facts">
         <article><span class="fact-icon" aria-hidden="true">⌁</span><h2>Yours stays yours</h2><p>No uploads, no accounts. <br>Just you and your files.</p></article>
         <article><span class="fact-icon" aria-hidden="true">◉</span><h2>A look before a download</h2><p>Preview images, documents, <br>code, audio and video.</p></article>
@@ -67,6 +77,21 @@
     </section>
   </main>
   <footer class="site-foot"><span>A little less zipped. A little more simple.</span><span>Private by design <span aria-hidden="true">↗</span></span></footer>
+  <dialog id="tools" aria-labelledby="tools-title">
+    <header class="tools-head"><h2 id="tools-title">Archive tools</h2><button id="tools-close" class="icon-btn" aria-label="Close archive tools">✕</button></header>
+    <div class="tools-body">
+      <section aria-labelledby="organize-title"><h3 id="organize-title">OPEN &amp; ORGANIZE</h3>
+        <button data-tool="zip"><span class="tool-symbol" aria-hidden="true">+</span><span><strong>Create ZIP</strong><small>Files and folders, together</small></span><span aria-hidden="true">›</span></button>
+        <button data-tool="open"><span class="tool-symbol" aria-hidden="true">↗</span><span><strong>Unzip archive</strong><small>Extract all or just a few files</small></span><span aria-hidden="true">›</span></button>
+        <button data-tool="view"><span class="tool-symbol" aria-hidden="true">◉</span><span><strong>View archive</strong><small>Images, text, media and more</small></span><span aria-hidden="true">›</span></button>
+      </section>
+      <section aria-labelledby="convert-title"><h3 id="convert-title">CONVERT &amp; COMPRESS</h3>
+        <button data-tool="convert"><span class="tool-symbol" aria-hidden="true">⇄</span><span><strong>Convert to ZIP</strong><small>TAR, TAR.GZ or single-file GZ</small></span><span aria-hidden="true">›</span></button>
+        <button data-tool="gz"><span class="tool-symbol" aria-hidden="true">↓</span><span><strong>Create GZIP</strong><small>Compress exactly one file</small></span><span aria-hidden="true">›</span></button>
+      </section>
+      <p class="tools-note">Everything runs on your device. Supported archives: ZIP and ZIP-based files, TAR, TAR.GZ and GZ.</p>
+    </div>
+  </dialog>
   <dialog id="preview" aria-labelledby="preview-title"><div class="preview-shell"><header class="preview-head"><div class="preview-name"><h2 id="preview-title"></h2><p id="preview-path"></p></div><button id="preview-download" class="icon-btn" aria-label="Download this file">↓</button><button id="close-preview" class="icon-btn" aria-label="Close preview">✕</button></header><div id="preview-body"></div><footer class="preview-foot"><button id="prev" class="quiet" aria-label="Previous file">← <span>Previous</span></button><span id="preview-count"></span><button id="nested" class="primary" hidden>Open archive ↗</button><button id="next" class="quiet" aria-label="Next file"><span>Next</span> →</button></footer></div></dialog>
   <div id="busy" hidden role="status" aria-live="polite"><div class="busy-card"><span class="spinner"></span><strong id="busy-label">Opening your archive…</strong><span>Keeping everything on your device.</span></div></div>
   <div id="toasts" role="status" aria-live="polite"></div>

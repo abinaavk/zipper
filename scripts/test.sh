@@ -48,3 +48,4 @@ fi
 node tests/browser.mjs | tee tests/results/browser.log
 node tests/packing.mjs | tee tests/results/packing.log
 node tests/branding.mjs | tee tests/results/branding.log
+node tests/tools.mjs | tee tests/results/tools.log

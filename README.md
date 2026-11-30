@@ -35,6 +35,12 @@ No frontend build or Node dependency is needed to run the app. HTTPS or localhos
 - Light/dark themes, 44px controls, mobile layouts, safe-area support, status overlays, errors, and visible focus indicators.
 - Offline app shell, install instructions, OS file handlers via `launchQueue`, and Android multipart share-target handling where supported.
 
+## Archive tools
+
+The home screen has a large **Select archive to unzip** button and shortcuts for **Create ZIP**, **View archive**, **Convert to ZIP**, and **Create GZIP**. The header menu groups the same tools for quick access on a phone, with keyboard and Escape support. Switching tools keeps the current archive and packing queue.
+
+**Convert to ZIP** opens a TAR, TAR.GZ/TGZ or single-file GZ in the viewer. Choose **Download all** to create a ZIP with its files and paths. Select individual files first to convert only those files. This menu exposes the supported browser workflows; ZIP editing, merging, splitting, password tools and RAR/7z/BZ2/XZ/ISO conversion are not implemented.
+
 ## Create an archive
 
 Choose **Create archive**, then **Add files** (multiple files) or **Add folder**. Folder selection includes the selected folder name and all of its files with relative subfolder paths. Add more batches, review paths and sizes, remove individual files, or clear the queue. File drops add all dropped files in this view; use **Add folder** for folders. Switching back to **Open archive** preserves both the queue and current viewer until the tab closes or reloads.
@@ -76,6 +82,7 @@ deploy/
 tests/
   make_fixtures.py
   browser.mjs
+  tools.mjs              Tools menu, native pickers, conversion integrity and mobile layouts
   branding.mjs           Branding and upgrade from the previous PWA cache
   packing.mjs            ZIP/GZIP creation, paths, privacy, offline and mobile checks
   package.json
@@ -136,7 +143,7 @@ For a public deployment, confirm the manifest and `/sw.js` load over HTTPS, inst
 
 Archives are kept in memory, including the current nested stack. Large archives and long filenames can exhaust a device well below the 1.5 GB limit. There is no streaming-to-disk ZIP export or cancellation control. Browser media codecs and native PDF viewers vary; download is always available when a preview cannot decode. Directory export cannot bypass OS filename rules, case-insensitive name conflicts, disk quotas, or permission prompts. In the viewer, only the first file in a multi-file drop, share, or OS launch is opened. In the packing view, all dropped files are added to the queue.
 
-Offline use requires a successful initial app-shell cache. A new service worker waits until existing tabs close; this avoids replacing the active service worker during archive work. Cached shell files use stale-while-revalidate, so close/reopen after updates. The Zipper release uses `zipper-v3` and removes old `unpack-*` app-shell caches on activation. The internal `unpack-shares` handoff and its header remain compatible so a pending local share survives the rename. The PWA identity (`id`, start URL and scope) stays `/` for existing installations. Native install/share/file-association behavior needs a real-device check; headless tests validate the API plumbing and local share interception, not an Android or iOS system sheet.
+Offline use requires a successful initial app-shell cache. A new service worker waits until existing tabs close; this avoids replacing the active service worker during archive work. Cached shell files use stale-while-revalidate, so close/reopen after updates. The current Zipper release uses `zipper-v4` and removes old `unpack-*` and `zipper-*` app-shell caches on activation. The internal `unpack-shares` handoff and its header remain compatible so a pending local share survives the rename. The PWA identity (`id`, start URL and scope) stays `/` for existing installations. Native install/share/file-association behavior needs a real-device check; headless tests validate the API plumbing and local share interception, not an Android or iOS system sheet.
 
 ## Development and verification
 

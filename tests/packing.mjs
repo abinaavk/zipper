@@ -130,7 +130,7 @@ try {
   ok(execFileSync('python3',['-c','import gzip,sys; print(len(gzip.decompress(open(sys.argv[1],"rb").read())))',offlineGz.path],{encoding:'utf8'}).trim() === String(contents['notes/readme.txt'].length),'GZIP creation also works offline');
   await context.setOffline(false);
   ok(requests.every(r => r.method === 'GET' && r.url.startsWith(base+'/')),'packing makes no upload requests or external connections');
-  ok(await p.evaluate(async () => (await caches.keys()).includes('zipper-v3')),'updated app shell is cached as zipper-v3');
+  ok(await p.evaluate(async () => (await caches.keys()).includes('zipper-v4')),'updated app shell is cached as zipper-v4');
   for (const colorScheme of ['light','dark']) {
     await p.emulateMedia({colorScheme}); await p.setViewportSize({width:360,height:800}); await clear();
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),'empty packing layout fits 360px in '+colorScheme);

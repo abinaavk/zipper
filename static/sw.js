@@ -1,5 +1,5 @@
 /* Bump this version whenever an app-shell file changes. */
-const VER = 'zipper-v3';
+const VER = 'zipper-v4';
 // Keep the local share handoff compatible with tabs opened before the rename.
 const SHARES = 'unpack-shares';
 const SHELL = ['/', '/manifest.webmanifest', '/static/style.css', '/static/app.js', '/static/fflate.min.js', '/static/icon.svg', '/static/icon-192.png', '/static/icon-512.png', '/static/icon-maskable-512.png'];
