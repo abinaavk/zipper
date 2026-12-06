@@ -1,5 +1,12 @@
 # Zipper
 
+Browser archive viewer and packer — Flask and JavaScript; archive contents stay on your device.
+
+**Tech stack:** Python, Flask, vanilla JavaScript, Web Workers, fflate and service worker.
+
+**Status:** TODO — owner to confirm active / finished / archived. See the existing verification notes for current implementation limits.
+
+
 Source: [abinaavk/zipper](https://github.com/abinaavk/zipper).
 
 A free, public archive viewer and packer. Open an archive to browse, preview and download files, or choose files and folders to create a ZIP or GZIP entirely in your browser. No account, database, analytics, CDN, or archive upload. Flask serves the application; a local browser worker handles archives.
@@ -170,3 +177,7 @@ Set `ZIPPER_URL` to use an already-running server. Optional constrained-environm
 **After every shell/script/style/icon change, bump `VER` in `static/sw.js` and the expected cache names in all three browser suites.** Keep the shell list current. Refresh dependency pins deliberately and repeat the tests. fflate is vendored from [the upstream package](https://github.com/101arrowz/fflate) with its license retained. PWA support follows the browser's [share-target](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/share_target) and [file-handling](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/file_handlers) APIs.
 
 Suggested next step: deploy to your HTTPS tunnel hostname, then test install, Android sharing, iOS Back and Safari preview behavior on a real phone.
+
+## Reuse
+
+TODO: Confirm whether this project is intended for reuse and choose a project license. Existing dependency/font/vendor notices keep their own terms; they do not license this entire repository.
